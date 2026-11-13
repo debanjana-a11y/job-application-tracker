@@ -28,14 +28,21 @@ let server;
 let storeQueue = Promise.resolve();
 
 app.disable('x-powered-by');
+// app.use((req, res, next) => {
+// 	res.set({
+// 		'X-Content-Type-Options': 'nosniff',
+// 		'X-Frame-Options': 'DENY',
+// 		'Referrer-Policy': 'no-referrer',
+// 		'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+// 	});
+// 	next();
+// });
+
 app.use((req, res, next) => {
-	res.set({
-		'X-Content-Type-Options': 'nosniff',
-		'X-Frame-Options': 'DENY',
-		'Referrer-Policy': 'no-referrer',
-		'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-	});
-	next();
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.removeHeader('X-Frame-Options');
+  next();
 });
 app.use('/gmail/reconcile-emails', express.json({ limit: '10mb', strict: true }));
 app.use('/apps/import', express.json({ limit: '2mb', strict: true }));

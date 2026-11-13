@@ -936,39 +936,76 @@
         loadDashboard().catch(error => showMessage(pageError, error.message, true));
       });
 
+      const CLIENT_ID_KEY = 'job_tracker_google_client_id';
+      const OAUTH_STATE_KEY = 'job_tracker_google_oauth_state';
+      const clientIdInput = document.querySelector('#google-client-id');
+      clientIdInput.value = sessionStorage.getItem(CLIENT_ID_KEY) || '';
+
+      function handleOAuthReturn() {
+        const hashParams = new URLSearchParams(window.location.hash.slice(1));
+        const returnedToken = hashParams.get('access_token');
+        const returnedError = hashParams.get('error');
+        const returnedState = hashParams.get('state');
+        if (!returnedToken && !returnedError) return;
+
+        // Clean the URL hash immediately
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        selectTab(document.querySelector('#settings-tab'));
+
+        const expectedState = sessionStorage.getItem(OAUTH_STATE_KEY);
+        sessionStorage.removeItem(OAUTH_STATE_KEY);
+
+        if (returnedError || !returnedToken) {
+          accessToken = null;
+          document.querySelector('#sync-button').disabled = true;
+          gmailState.textContent = 'Authorization failed';
+          showMessage(
+            syncMessage,
+            hashParams.get('error_description') || returnedError || 'Google did not provide an access token.',
+            true,
+          );
+          return;
+        }
+
+        if (expectedState && returnedState !== expectedState) {
+          accessToken = null;
+          document.querySelector('#sync-button').disabled = true;
+          gmailState.textContent = 'Authorization failed';
+          showMessage(syncMessage, 'OAuth state mismatch. Please try authorizing again.', true);
+          return;
+        }
+
+        accessToken = returnedToken;
+        document.querySelector('#sync-button').disabled = false;
+        document.querySelector('#forget-button').disabled = false;
+        gmailState.textContent = 'Connected for this tab only';
+        showMessage(syncMessage, 'Gmail read-only access granted. The token is held in memory only.');
+      }
+
+      handleOAuthReturn();
+
       document.querySelector('#authorize-button').addEventListener('click', () => {
-        const clientId = document.querySelector('#google-client-id').value.trim();
+        const clientId = clientIdInput.value.trim();
         if (!clientId) {
           showMessage(syncMessage, 'Enter your Google OAuth client ID first.', true);
           return;
         }
-        if (!window.google?.accounts?.oauth2) {
-          showMessage(syncMessage, 'Google Identity Services has not loaded. Check your network and try again.', true);
-          return;
-        }
-        tokenClient = window.google.accounts.oauth2.initTokenClient({
-          client_id: clientId,
-          scope: 'https://www.googleapis.com/auth/gmail.readonly',
-          callback: result => {
-            if (result.error || !result.access_token) {
-              accessToken = null;
-              document.querySelector('#sync-button').disabled = true;
-              gmailState.textContent = 'Authorization failed';
-              showMessage(syncMessage, result.error_description || result.error || 'Google did not provide an access token.', true);
-              return;
-            }
-            accessToken = result.access_token;
-            document.querySelector('#sync-button').disabled = false;
-            document.querySelector('#forget-button').disabled = false;
-            gmailState.textContent = 'Connected for this tab only';
-            showMessage(syncMessage, 'Gmail read-only access granted. The token is held in memory only.');
-          },
-          error_callback: error => {
-            gmailState.textContent = 'Authorization failed';
-            showMessage(syncMessage, error.message || 'Google authorization was cancelled or failed.', true);
-          },
-        });
-        tokenClient.requestAccessToken({ prompt: 'consent' });
+
+        const state = crypto.randomUUID();
+        sessionStorage.setItem(CLIENT_ID_KEY, clientId);
+        sessionStorage.setItem(OAUTH_STATE_KEY, state);
+
+        const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+        authUrl.searchParams.set('client_id', clientId);
+        authUrl.searchParams.set('redirect_uri', window.location.origin);
+        authUrl.searchParams.set('response_type', 'token');
+        authUrl.searchParams.set('scope', 'https://www.googleapis.com/auth/gmail.readonly');
+        authUrl.searchParams.set('prompt', 'consent');
+        authUrl.searchParams.set('include_granted_scopes', 'true');
+        authUrl.searchParams.set('state', state);
+
+        // Navigate the current tab directly (no popup, no COOP block)
+        window.location.assign(authUrl.toString());
       });
 
       async function gmailRequest(path) {
