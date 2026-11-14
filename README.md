@@ -34,16 +34,14 @@ The classifier needs Ollama reachable at its HTTP API address and the selected m
 
 ### Running the classifier directly
 
-In another terminal, create a Python environment, install the classifier dependencies, and start FastAPI:
+In another terminal, install the classifier dependencies in the Python environment you use for this project, then start FastAPI:
 
 ```sh
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r python/requirements.txt
-python -m uvicorn app:app --app-dir python --host 127.0.0.1 --port 8000
+python3 -m pip install -r python/requirements.txt
+python3 -m uvicorn app:app --app-dir python --host 127.0.0.1 --port 8000
 ```
 
-On Linux or macOS, use `source .venv/bin/activate` instead of the PowerShell activation command. Configure the classifier with these environment variables before starting Uvicorn:
+A virtual environment is optional. Configure the classifier with these environment variables before starting Uvicorn:
 
 | Variable | Default when running directly | Description |
 | --- | --- | --- |
@@ -57,14 +55,14 @@ For example, on Linux or macOS:
 export OLLAMA_BASE_URL=http://127.0.0.1:11434
 export OLLAMA_MODEL=llama3.2:3b
 export CLASSIFIER_REVIEW_THRESHOLD=0.85
-python -m uvicorn app:app --app-dir python --host 127.0.0.1 --port 8000
+python3 -m uvicorn app:app --app-dir python --host 127.0.0.1 --port 8000
 ```
 
 In PowerShell, set the same values with `$env:OLLAMA_BASE_URL`, `$env:OLLAMA_MODEL`, and `$env:CLASSIFIER_REVIEW_THRESHOLD` before running Uvicorn.
 
 The classifier uses Ollama's `/api/chat` endpoint with streaming disabled and structured JSON output. Temperature is fixed at `0`, and each request has a 10-minute timeout; these are not environment-configurable.
 
-To enable Gmail sync, enter a Google OAuth Web application client ID in Settings and allow the page's origin. The app requests read-only Gmail access; its access token stays in the browser tab's memory. Every sync searches all messages in Gmail's Updates category from the last 30 days, allowing previously missed messages to be reconsidered. Messages are sent to the local classifier in batches of up to 20, with each email classified separately. Already-tracked messages are deduplicated, unrelated messages are ignored, and related messages update the application for that company and role. Sync never modifies or deletes email.
+To enable Gmail sync, enter a Google OAuth Web application client ID in Settings and allow the page's origin. The app requests read-only Gmail access; its access token stays in the browser tab's memory. A successful sync saves a checkpoint in `applications.json`. Each sync searches Gmail's Updates category after the later of that checkpoint and 30 days ago. This lets a recent checkpoint drive incremental sync while limiting recovery after an older checkpoint to the last 30 days. Messages are sorted oldest-first and sent to the local classifier in batches of up to 20. The classifier requests within each batch run concurrently, but batches are processed sequentially; there is no configurable worker-pool setting. Already-tracked messages are deduplicated, unrelated messages are ignored, and related messages update the application for that company and role. Sync never modifies or deletes email.
 
 ## Run with Docker Compose
 

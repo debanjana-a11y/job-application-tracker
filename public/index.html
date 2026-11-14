@@ -1118,12 +1118,13 @@
           const afterTimestamp = Math.max(stats.last_sync_timestamp || 0, thirtyDaysAgo);
           const query = `category:updates after:${afterTimestamp} (Application OR Interview) -"job alert" -Recommendations -hiring -"apply now"`;
           let pageToken = null;
+          const emails = [];
 
           do {
             const params = new URLSearchParams({ q: query, maxResults: '20' });
             if (pageToken) params.set('pageToken', pageToken);
             const listing = await gmailRequest(`messages?${params}`);
-            const emails = await Promise.all((listing.messages || []).map(async message => {
+            const pageEmails = await Promise.all((listing.messages || []).map(async message => {
               const detail = await gmailRequest(`messages/${encodeURIComponent(message.id)}?format=full`);
               const headers = detail.payload?.headers || [];
               const subject = headerValue(headers, 'Subject') || 'Job application';
@@ -1168,28 +1169,32 @@
               else alreadyTracked += 1;
               */
             }));
-            if (emails.length) {
-              showMessage(syncMessage, `Classifying a batch of ${emails.length} Gmail messages...`);
-              const batch = await request('/gmail/reconcile-emails', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ emails }),
-              });
-              if (!Array.isArray(batch.results) || batch.results.length !== emails.length) {
-                throw new Error('Email classifier returned an incomplete batch response.');
-              }
-              for (const result of batch.results) {
-                if (result.action === 'created') added += 1;
-                else if (result.action === 'updated') updated += 1;
-                else if (result.action === 'ignored') ignored += 1;
-                else if (result.action === 'already_tracked') alreadyTracked += 1;
-                else throw new Error('Email classifier returned an unknown sync action.');
-              }
-              classified += emails.length;
-              showMessage(syncMessage, `Classified ${classified} Gmail messages...`);
-            }
+            emails.push(...pageEmails);
             pageToken = listing.nextPageToken || null;
           } while (pageToken);
+
+          emails.sort((first, second) => first.email_timestamp - second.email_timestamp);
+          for (let offset = 0; offset < emails.length; offset += 20) {
+            const batchEmails = emails.slice(offset, offset + 20);
+            showMessage(syncMessage, `Classifying ${batchEmails.length} Gmail messages, oldest first...`);
+            const batch = await request('/gmail/reconcile-emails', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ emails: batchEmails }),
+            });
+            if (!Array.isArray(batch.results) || batch.results.length !== batchEmails.length) {
+              throw new Error('Email classifier returned an incomplete batch response.');
+            }
+            for (const result of batch.results) {
+              if (result.action === 'created') added += 1;
+              else if (result.action === 'updated') updated += 1;
+              else if (result.action === 'ignored') ignored += 1;
+              else if (result.action === 'already_tracked') alreadyTracked += 1;
+              else throw new Error('Email classifier returned an unknown sync action.');
+            }
+            classified += batchEmails.length;
+            showMessage(syncMessage, `Classified ${classified} Gmail messages...`);
+          }
 
           const checkpoint = Math.max(1, startedAt - 1);
           await request('/sync-checkpoint', {
