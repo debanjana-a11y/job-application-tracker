@@ -91,7 +91,12 @@ Pull the configured model on the machine running Ollama (for example, `ollama pu
 
 <img width="1462" height="481" alt="image" src="https://github.com/user-attachments/assets/4f4551ff-7dc3-4f78-b8b1-1f64859defa6" />
 
+``` docker compose logs -f app classifier ```
+
+<img width="992" height="190" alt="image" src="https://github.com/user-attachments/assets/d81a8cb4-9073-4868-8cff-55e6122cec4b" />
+<img width="1091" height="165" alt="image" src="https://github.com/user-attachments/assets/db50a5fb-914c-418f-8c48-20c10a54f525" />
 <img width="1092" height="210" alt="image" src="https://github.com/user-attachments/assets/ac01aea0-39d8-4f76-907f-5755914541a8" />
+<img width="1121" height="167" alt="image" src="https://github.com/user-attachments/assets/02ec8266-1fb2-4739-972e-23335682aa95" />
 
 
 Existing records in a previous MongoDB instance are not imported automatically. Export or copy them into the JSON store before removing any old database or volume.
