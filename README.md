@@ -1,5 +1,7 @@
 # Job application tracker
 Demo: https://youtu.be/TYtCPTlnQrc
+<img width="1820" height="896" alt="image" src="https://github.com/user-attachments/assets/81564160-4a51-4188-934f-d737fd0e0033" />
+
 
 A local job application tracker with three tabs:
 
