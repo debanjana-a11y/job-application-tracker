@@ -1,6 +1,10 @@
 # Job application tracker
 Demo: https://youtu.be/TYtCPTlnQrc
+
+### Fetch from Gmail via Google OAuth Client ID
 <img width="1820" height="896" alt="image" src="https://github.com/user-attachments/assets/81564160-4a51-4188-934f-d737fd0e0033" />
+### Check in Homepage on total listed interview schedule
+<img width="1912" height="901" alt="image" src="https://github.com/user-attachments/assets/86e58a5d-d4eb-46f0-a1a4-1b1a0b0d3acf" />
 
 
 A local job application tracker with three tabs:
