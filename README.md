@@ -89,4 +89,9 @@ Compose reads `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, and `CLASSIFIER_REVIEW_THRESHOL
 
 Pull the configured model on the machine running Ollama (for example, `ollama pull llama3.2:1b`). The Compose URL must be reachable from inside the classifier container. On Linux, if `host.docker.internal` does not resolve in your Docker setup, set `OLLAMA_BASE_URL` in `.env` to an Ollama address reachable from the container. Restart/recreate the services after changing these values.
 
+<img width="1462" height="481" alt="image" src="https://github.com/user-attachments/assets/4f4551ff-7dc3-4f78-b8b1-1f64859defa6" />
+
+<img width="1092" height="210" alt="image" src="https://github.com/user-attachments/assets/ac01aea0-39d8-4f76-907f-5755914541a8" />
+
+
 Existing records in a previous MongoDB instance are not imported automatically. Export or copy them into the JSON store before removing any old database or volume.
